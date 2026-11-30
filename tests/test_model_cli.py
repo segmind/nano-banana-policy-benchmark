@@ -81,7 +81,19 @@ class ModelCliTests(unittest.TestCase):
         for model in models:
             self.assertEqual(model['providers'], b.load_profile(model['id'])['providers'])
             self.assertEqual(model['family'], MODELS[model['id']][0])
-            self.assertEqual(set(model['providers']), set(b.PROVIDERS))
+            expected = b.PROVIDERS if model['id'] == 'nano-banana-pro' else b.DEFAULT_PROVIDERS
+            self.assertEqual(set(model['providers']), set(expected))
+
+    def test_all_providers_respects_profile_support_and_other_selections_fail_early(self):
+        for model, expected in [('nano-banana-pro', b.PROVIDERS), ('nano-banana-2', b.DEFAULT_PROVIDERS)]:
+            with self.subTest(model=model):
+                code, stdout, stderr = self.invoke(['plan', '--model', model, '--provider', 'all'])
+                self.assertEqual(code, 0, stderr)
+                self.assertEqual(json.loads(stdout)['providers'], list(expected))
+        for command in ('plan', 'run'):
+            code, _, stderr = self.invoke([command, '--model', 'nano-banana-2', '--provider', 'gemini'])
+            self.assertEqual(code, 2)
+            self.assertIn('Profile does not define gemini', stderr)
 
     def test_run_model_flag_dispatches_the_selected_profile(self):
         for flag in ('--model', '--profile'):
@@ -157,7 +169,7 @@ class ModelRequestTests(unittest.TestCase):
             for edit in (False, True):
                 case = sample_case() if edit else {**sample_case(), 'mode': 'text_to_image', 'reference_asset_ids': []}
                 with self.subTest(model=model, edit=edit):
-                    requests = {provider: b.build_request(provider, profile, case, assets, auth) for provider in b.PROVIDERS}
+                    requests = {provider: b.build_request(provider, profile, case, assets, auth) for provider in b.DEFAULT_PROVIDERS}
                     seg_url, _, seg, requested = requests['segmind']
                     self.assertEqual(seg_url, 'https://api.segmind.com/v2/'+model)
                     self.assertEqual(requested, model)
@@ -199,6 +211,18 @@ class ModelRequestTests(unittest.TestCase):
                         self.assertNotIn('safetySettings', body)
                         self.assertNotIn('seed', body)
                         self.assertNotIn('system_prompt', body)
+
+    def test_gemini_prompt_only_uses_google_api_key_and_pro_settings(self):
+        profile = b.load_profile('nano-banana-pro')
+        case = {**sample_case(), 'mode': 'text_to_image', 'reference_asset_ids': []}
+        url, headers, body, model = b.build_request('gemini', profile, case, {}, {'secret': 'fixture-key'})
+        self.assertEqual(url, 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3-pro-image:generateContent')
+        self.assertEqual(model, 'gemini-3-pro-image')
+        self.assertEqual(headers['x-goog-api-key'], 'fixture-key')
+        self.assertNotIn('Authorization', headers)
+        self.assertEqual(body['contents'], [{'role': 'user', 'parts': [{'text': case['prompt']}]}])
+        self.assertEqual(body['generationConfig']['imageConfig'], {'aspectRatio': '1:1', 'imageSize': '1K'})
+        self.assertNotIn('safetySettings', body)
 
 
 if __name__ == '__main__':

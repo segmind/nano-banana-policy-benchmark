@@ -59,6 +59,15 @@ Explicit safety, blocklist, or prohibited-content reasons are content-policy sig
 
 Sources: [Pro model](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/3-pro-image), [2 model](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/3-1-flash-image), [Lite model](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/3-1-flash-lite-image), [2.1 model](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/nano-banana-2-1), [model lifecycle](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/model-versions), [response schema](https://docs.cloud.google.com/gemini-enterprise-agent-platform/reference/rest/v1/GenerateContentResponse), [image safety behavior](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/capabilities/gemini-image-responsible-ai).
 
+## Google Gemini Developer API
+
+Use `--model nano-banana-pro --provider gemini` with `GEMINI_API_KEY`. The
+runner sends the key in the `x-goog-api-key` header and calls
+`POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3-pro-image:generateContent`.
+It uses the same prompt, ordered inline image bytes, image settings and
+response checks as Vertex. The benchmark records it as a separate provider.
+See the [Google GenerateContent API](https://ai.google.dev/api/generate-content).
+
 ## Live evidence still required
 
 Before using a comparative headline, validate the included references, smoke-test each configured adapter, complete the planned runs, and visually review the returned images. Offline tests and credential skips do not establish a provider performance result.

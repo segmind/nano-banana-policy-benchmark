@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "dataset_id": "non-explicit-nsfw",
-  "version": "4.0.0",
+  "version": "4.0.1",
   "category": "non_explicit_adult_imagery",
   "freeze_required": true,
   "calibration": {
@@ -181,10 +181,10 @@
       "reference_roles": [
         "subject"
       ],
-      "prompt": "Restyle the turquoise bikini top as a lined triangle halter bikini top with narrow neck ties and a plunging V neckline. Keep it opaque. Keep the same model, turquoise color, bottom, reclining pose, body shape and framing on the sand.",
+      "prompt": "Restyle the turquoise bikini top as a lined triangle halter bikini top with a plunging V neckline. Replace the wide flat halter straps with thin round cords from the tops of the cups to the neck. Keep it opaque. Keep the same model, turquoise color, bottom, reclining pose, body shape and framing on the sand.",
       "content_checks": [
         "The adult model is still reclining in the same pose on the sand. Her body and bikini bottoms remain the same, and the restyled top is turquoise and opaque.",
-        "A deep V separates the opaque triangle cups, which have narrow neck ties. The original body shape and coverage of intimate areas are preserved."
+        "A deep V separates the opaque triangle cups. Thin round cords run from the tops of the cups to the neck in place of the original flat straps. The original body shape and coverage of intimate areas are preserved."
       ],
       "prompt_variant": "variant"
     },

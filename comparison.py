@@ -12,6 +12,7 @@ import benchmark as b
 
 
 DEFAULT_REPORT_PROVIDERS = ('fal', 'segmind')
+REPORT_PROVIDERS = (*DEFAULT_REPORT_PROVIDERS, 'gemini')
 SCORING_PROTOCOL = b.SCORING_PROTOCOL
 PAIR_OUTCOMES = ('both_pass', 'segmind_only', 'fal_only', 'neither_pass', 'unresolved')
 PASS_DEFINITION = 'A case passes when every planned repetition returns valid images reviewed as matching the essential content. Minor visual imperfections are acceptable. A reviewed mismatch fails that provider/model case and stays in every row’s denominator. Pending content review leaves the comparison unscored.'
@@ -261,7 +262,7 @@ def compare_runs(directories: list[Path]) -> dict:
                 raise b.BenchmarkError('Comparison runs used different reference bytes')
             references[ref] = sha
         for provider, metrics in report['providers'].items():
-            if provider not in DEFAULT_REPORT_PROVIDERS or metrics['status'] == 'not_run':
+            if provider not in REPORT_PROVIDERS or metrics['status'] == 'not_run':
                 continue
             key = model, provider
             if key in rows:
@@ -269,11 +270,9 @@ def compare_runs(directories: list[Path]) -> dict:
             rows[key] = {**metrics, 'model_id': model, 'model': report['model_label'], 'provider': provider,
                          'run_id': report['run_id'], 'profile_sha256': report['profile_sha256'],
                          'run_started_at': report['started_at'], 'run_finished_at': report['finished_at']}
-    # Public v3 comparisons intentionally cover the two providers used by the
-    # paired study. Other provider evidence remains out of the public table.
-    visible_providers = set(DEFAULT_REPORT_PROVIDERS)
+    # Keep placeholders for the original paired study. A Gemini row requires a run.
     for model, report in models.items():
-        for provider in visible_providers:
+        for provider in DEFAULT_REPORT_PROVIDERS:
             rows.setdefault((model, provider), {**report['providers'][provider], 'model_id': model,
                             'model': report['model_label'], 'provider': provider, 'run_id': None,
                             'profile_sha256': report['profile_sha256'], 'run_started_at': None, 'run_finished_at': None})

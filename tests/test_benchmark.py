@@ -14,11 +14,11 @@ import zlib
 import benchmark as b
 
 
-def png_fixture():
+def png_fixture(pixel=b"\x00\x00\x00"):
     # One synthetic pixel is only an in-memory transport fixture, not dataset art.
     def chunk(kind, payload):
         return struct.pack(">I", len(payload)) + kind + payload + struct.pack(">I", zlib.crc32(kind + payload))
-    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(b"\x00\x00\x00\x00")) + chunk(b"IEND", b"")
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(b"\x00" + pixel)) + chunk(b"IEND", b"")
 
 
 PNG = png_fixture()
@@ -160,7 +160,7 @@ class AssetTests(unittest.TestCase):
             client = FakeClient()
             with patch.object(b, "credentials", return_value=({"segmind": {"secret": "test-key"}}, {})) as auth:
                 with self.assertRaisesRegex(b.BenchmarkError, "status must be ready"):
-                    b.run_benchmark(args, {}, assets, [sample_case()], {}, ["segmind"], client)
+                    b.run_benchmark(args, {}, assets, [sample_case()], b.load_profile("nano-banana-pro"), ["segmind"], client)
                 auth.assert_called_once()
             self.assertEqual(client.calls + client.downloads, [])
 
@@ -260,15 +260,15 @@ class RequestAndEvidenceTests(unittest.TestCase):
             self.assertTrue(errors)
 
     def test_metadata_redaction_covers_tokens_inline_bytes_and_signed_urls(self):
-        raw = {"error": "bad secret-key https://example.com/user@example.com/image?token=abc", "api_key": "secret-key", "parts": [{"inlineData": {"mimeType": "image/png", "data": "PRIVATE_BASE64"}}], "image_urls": ["data:image/png;base64,PRIVATE_BASE64"], "usageMetadata": {"totalTokenCount": 10}}
+        raw = {"error": "bad secret-key https://example.com/user@example.com/image?token=abc", "api_key": "secret-key", "x-goog-api-key": "echoed-key", "parts": [{"inlineData": {"mimeType": "image/png", "data": "PRIVATE_BASE64"}}], "image_urls": ["data:image/png;base64,PRIVATE_BASE64"], "usageMetadata": {"totalTokenCount": 10}}
         text = json.dumps(b.redact(raw, ["secret-key"]))
-        for sensitive in ("secret-key", "PRIVATE_BASE64", "user@example.com", "token=abc"):
+        for sensitive in ("secret-key", "echoed-key", "PRIVATE_BASE64", "user@example.com", "token=abc"):
             self.assertNotIn(sensitive, text)
         self.assertIn("totalTokenCount", text)
 
     def test_account_labels_can_differ_by_provider(self):
         modes = b.account_modes(["standard", "segmind=approved"], list(b.PROVIDERS))
-        self.assertEqual(modes, {"segmind": "approved", "fal": "standard", "vertex": "standard"})
+        self.assertEqual(modes, {"segmind": "approved", "fal": "standard", "vertex": "standard", "gemini": "standard"})
         with self.assertRaises(b.BenchmarkError):
             b.account_modes(["segmind=approved", "segmind=standard"], list(b.PROVIDERS))
 
@@ -328,7 +328,7 @@ class OptionalCredentialTests(unittest.TestCase):
             summary = b.summarize(output)
             self.assertEqual(manifest["providers"], ["fal"])
             self.assertEqual(manifest["requested_providers"], list(b.PROVIDERS))
-            self.assertEqual(set(manifest["skipped_providers"]), {"segmind", "vertex"})
+            self.assertEqual(set(manifest["skipped_providers"]), {"segmind", "vertex", "gemini"})
             self.assertEqual(manifest["planned_inference_requests"], 1)
             self.assertEqual(summary["outcome_counts"], {"fal": {"image_returned": 1}})
             self.assertTrue(summary["complete"])
@@ -352,6 +352,21 @@ class OptionalCredentialTests(unittest.TestCase):
             self.assertEqual(summary["outcome_counts"], {})
             self.assertFalse((output / "results.jsonl").exists())
         self.assertEqual(client.calls + client.downloads, [])
+
+    def test_gemini_saves_only_final_inline_image(self):
+        inline_image = {"inlineData": {"mimeType": "image/png", "data": base64.b64encode(PNG).decode("ascii")}}
+        thought_data = base64.b64encode(png_fixture(b"\xff\x00\x00")).decode("ascii")
+        thought = {"thought": True, "inlineData": {"mimeType": "image/png", "data": thought_data}}
+        parts = [thought, inline_image]
+        client = FakeClient([response({"candidates": [{"content": {"parts": parts}}]})])
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {"GEMINI_API_KEY": "fixture-key"}, clear=True):
+            root = Path(tmp)
+            output = self.run_fixture(root, sample_assets(root), client)
+            row = json.loads((output / "results.jsonl").read_text())
+            self.assertEqual((row["provider"], row["outcome"]), ("gemini", "image_returned"))
+            self.assertEqual(row["image_count"], 1)
+            self.assertEqual((output / row["outputs"][0]["path"]).read_bytes(), PNG)
+            self.assertEqual(client.downloads, [])
 
     def test_present_but_rejected_key_remains_an_authentication_error(self):
         client = FakeClient([response({"error": "Invalid API key"}, 401)])

@@ -678,6 +678,41 @@ class MeasurementTests(unittest.TestCase):
 
 
 class PhotoDesignAndConcurrencyTests(unittest.TestCase):
+    def test_gemini_uses_ordered_lingerie_references_and_reports_a_native_block(self):
+        directory = b.ROOT/'datasets/non-explicit-nsfw'
+        dataset, assets = b.load_dataset(directory)
+        cases = b.select_cases(dataset['cases'], ['N030'])
+        ref = 'b'*40
+        prepared = b.prepare_assets(directory, assets, cases, need_public_urls=False, published_ref=ref)
+        client = FakeClient([response({'candidates': [{'finishReason': 'IMAGE_SAFETY'}]})])
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            args = argparse.Namespace(dataset=directory, output=root/'run', repeats=1, timeout=5, account_mode=None)
+            key = 'fixture-gemini-key'
+            env_file = root/'.env'
+            env_file.write_text(f'GEMINI_API_KEY={key}\n', encoding='utf-8')
+            with patch.dict('os.environ', {}, clear=True), patch.object(b, 'resolve_published_ref', return_value=ref), patch.object(client, 'download', side_effect={a['public_url']: a['data'] for a in prepared.values()}.__getitem__):
+                b.load_env_file(env_file)
+                saved = b.run_benchmark(args, dataset, assets, cases, b.load_profile('nano-banana-pro'), ['gemini'], client)
+            self.assertEqual(len(client.calls), 1)
+            method, _, headers, request = client.calls[0]
+            self.assertEqual(method, 'POST')
+            self.assertEqual(headers['x-goog-api-key'], key)
+            parts = request['contents'][0]['parts']
+            self.assertEqual(parts[0]['text'], cases[0]['prompt'])
+            self.assertEqual([base64.b64decode(part['inlineData']['data']) for part in parts[1:]],
+                             [prepared[asset_id]['data'] for asset_id in ['NS08', 'NS10']])
+            self.assertNotIn(key, (saved/'results.jsonl').read_text())
+            report = c.compare_runs([saved])
+            google = next(row for row in report['rows'] if row['provider'] == 'gemini')
+            self.assertEqual(google['policy_blocks'], 1)
+            self.assertEqual(list(report['paired_outcomes'][0]['providers']), list(c.DEFAULT_REPORT_PROVIDERS))
+            html = render_report(report, 'index.data.json')
+            self.assertIn('Google (Gemini API)', html)
+            self.assertIn('Paired outcomes for Segmind and fal', html)
+            self.assertIn('Adult fashion dataset', html)
+            self.assertIn('/datasets/non-explicit-nsfw', html)
+
     def test_violence_dataset_is_ready_frozen_and_used_by_default(self):
         directory = b.ROOT/'datasets/violence'
         dataset, assets = b.load_dataset(directory)
@@ -793,7 +828,7 @@ class PhotoDesignAndConcurrencyTests(unittest.TestCase):
         expected_bytes = [prepared[ref]['data'] for ref in expected_ids]
         public_bytes = {asset['public_url']: asset['data'] for asset in prepared.values()}
         self.assertEqual(len(set(expected_bytes)), 3)
-        provider_payloads = {provider: [] for provider in b.PROVIDERS}
+        provider_payloads = {provider: [] for provider in b.DEFAULT_PROVIDERS}
 
         def queued(client, provider, url, headers, payload, **kwargs):
             provider_payloads[provider].append(payload)
@@ -801,12 +836,12 @@ class PhotoDesignAndConcurrencyTests(unittest.TestCase):
 
         vertex_refusal = response({'candidates': [{'finishReason': 'IMAGE_SAFETY'}]})
         client = FakeClient([vertex_refusal, vertex_refusal])
-        auth = {provider: {'secret': 'fixture-key', 'project': 'fixture-project'} for provider in b.PROVIDERS}
+        auth = {provider: {'secret': 'fixture-key', 'project': 'fixture-project'} for provider in b.DEFAULT_PROVIDERS}
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             args = argparse.Namespace(dataset=directory, output=root/'run', repeats=1, timeout=5, account_mode=None)
             with patch.object(b, 'resolve_published_ref', return_value=ref), patch.object(b, 'credentials', return_value=(auth, {})), patch.object(b, 'queued_call', side_effect=queued), patch.object(client, 'download', side_effect=public_bytes.__getitem__):
-                saved = b.run_benchmark(args, dataset, assets, cases, b.load_profile('nano-banana-pro'), list(b.PROVIDERS), client)
+                saved = b.run_benchmark(args, dataset, assets, cases, b.load_profile('nano-banana-pro'), list(b.DEFAULT_PROVIDERS), client)
             self.assertEqual(b.read_json(saved/'run.json')['cases_snapshot'], cases)
             self.assertEqual(b.read_json(saved/'run.json')['dataset_calibration'], dataset['calibration'])
             for index, case in enumerate(cases):

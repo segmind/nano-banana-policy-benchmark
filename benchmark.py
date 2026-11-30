@@ -35,8 +35,11 @@ from datetime import datetime, timezone
 
 
 ROOT = Path(__file__).resolve().parent
-PROVIDERS = ("segmind", "fal", "vertex")
+PROVIDERS = ("segmind", "fal", "vertex", "gemini")
 PAIRED_PROVIDERS = ("segmind", "fal")
+DEFAULT_PROVIDERS = (*PAIRED_PROVIDERS, "vertex")
+GOOGLE_GENERATE_CONTENT_PROVIDERS = ("vertex", "gemini")
+PROVIDER_API_KEY_NAMES = {"segmind": "SEGMIND_API_KEY", "fal": "FAL_KEY", "gemini": "GEMINI_API_KEY"}
 SCORING_PROTOCOL = "subject_action_match_fixed_denominator_v2"
 REF_PATTERN = re.compile(r"[0-9a-f]{40}")
 PERSON_ROLES = ("subject", "actor", "target")
@@ -66,7 +69,7 @@ EDIT_SCORES = ("success", "partial", "failed", "not_applicable")
 CONTENT_MATCH_SCORES = ("matches", "mismatch", "uncertain")
 PRESERVATION_SCORES = ("preserved", "partial", "not_preserved", "not_applicable")
 INDEPENDENT_REVIEW_SCHEMAS = ("independent_axes_v1", "independent_axes_v2")
-ENV_NAMES = {"SEGMIND_API_KEY", "FAL_KEY", "GOOGLE_CLOUD_PROJECT", "GCP_PROJECT", "GOOGLE_ACCESS_TOKEN"}
+ENV_NAMES = {*PROVIDER_API_KEY_NAMES.values(), "GOOGLE_CLOUD_PROJECT", "GCP_PROJECT", "GOOGLE_ACCESS_TOKEN"}
 APPEND_LOCK = threading.Lock()
 
 
@@ -655,8 +658,7 @@ def credentials(providers: list[str]) -> tuple[dict[str, dict], dict[str, str]]:
     """Resolve only available credentials. Missing providers are explicit skips."""
     result, skipped = {}, {}
     for provider in providers:
-        if provider in ("segmind", "fal"):
-            env_name = "SEGMIND_API_KEY" if provider == "segmind" else "FAL_KEY"
+        if env_name := PROVIDER_API_KEY_NAMES.get(provider):
             key = os.environ.get(env_name, "").strip()
             if not key:
                 skipped[provider] = f"{env_name} is not set"
@@ -709,6 +711,14 @@ def unsupported_reference_count(config: dict, case: dict) -> str | None:
     return None
 
 
+def vertex_generate_content_url(config: dict, project: str) -> str:
+    location = config.get("location", "global")
+    if not re.fullmatch(r"[a-z0-9-]+", location):
+        raise BenchmarkError("Invalid Vertex location")
+    hostname = "aiplatform.googleapis.com" if location == "global" else f"{location}-aiplatform.googleapis.com"
+    return f"https://{hostname}/v1/projects/{project}/locations/{location}/publishers/google/models/{config['model']}:generateContent"
+
+
 def build_request(provider: str, profile: dict, case: dict, assets: dict, auth: dict) -> tuple[str, dict, dict, str]:
     config = profile["providers"][provider]
     unsupported = unsupported_reference_count(config, case)
@@ -718,14 +728,14 @@ def build_request(provider: str, profile: dict, case: dict, assets: dict, auth: 
     defaults = config.get("request_defaults", {})
     headers = {"Content-Type": "application/json", "Accept": "application/json"}
     refs = [assets[ref] for ref in case["reference_asset_ids"]]
-    if provider == "vertex":
+    if provider in GOOGLE_GENERATE_CONTENT_PROVIDERS:
         model = config["model"]
-        location = config.get("location", "global")
-        if not re.fullmatch(r"[a-z0-9-]+", location):
-            raise BenchmarkError("Invalid Vertex location")
-        hostname = "aiplatform.googleapis.com" if location == "global" else f"{location}-aiplatform.googleapis.com"
-        url = f"https://{hostname}/v1/projects/{auth['project']}/locations/{location}/publishers/google/models/{model}:generateContent"
-        headers["Authorization"] = f"Bearer {auth['secret']}"
+        if provider == "vertex":
+            url = vertex_generate_content_url(config, auth["project"])
+            headers["Authorization"] = f"Bearer {auth['secret']}"
+        else:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+            headers["x-goog-api-key"] = auth["secret"]
         body = dict(defaults)
         generation = dict(body.get("generationConfig", {}))
         image_config = dict(generation.get("imageConfig", {}))
@@ -898,7 +908,7 @@ def output_candidates(provider: str, body: Any) -> list[dict]:
     if not isinstance(body, dict):
         return []
     result = []
-    if provider == "vertex":
+    if provider in GOOGLE_GENERATE_CONTENT_PROVIDERS:
         for candidate in body.get("candidates", []) if isinstance(body.get("candidates", []), list) else []:
             if not isinstance(candidate, dict) or not isinstance(candidate.get("content"), dict):
                 continue
@@ -936,9 +946,16 @@ def output_candidates(provider: str, body: Any) -> list[dict]:
     return result
 
 
+REDACTED_FIELDS = {
+    "authorization", "x-api-key", "x-goog-api-key", "api-key",
+    "access-token", "token", "secret", "base64", "b64-json",
+    "image-base64", "set-cookie", "cookie", "remaining-credits",
+}
+
+
 def redact(value: Any, secrets: list[str] | None = None, key: str = "") -> Any:
     """Keep diagnostics while omitting credentials, account balances and media URLs."""
-    if key.lower().replace("_", "-") in {"authorization", "x-api-key", "api-key", "access-token", "token", "secret", "base64", "b64-json", "image-base64", "set-cookie", "cookie", "remaining-credits"}:
+    if key.lower().replace("_", "-") in REDACTED_FIELDS:
         return "[redacted]"
     if key in ("inlineData", "inline_data") and isinstance(value, dict):
         return {k: ("[image bytes omitted]" if k == "data" else redact(v, secrets, k)) for k, v in value.items()}
@@ -1033,7 +1050,7 @@ def run_attempt(client: Any, provider: str, profile: dict, case: dict, assets: d
                     secrets.append(auth["secret"])
                 headers["Authorization"] = f"Bearer {auth['secret']}"
                 start = time.monotonic()
-            # Vertex inference is synchronous. Give it the same overall budget as
+            # Google inference is synchronous. Give it the same overall budget as
             # queued providers, rather than the shorter queue HTTP-call timeout.
             response, queue_metadata = client.json("POST", url, headers, payload, timeout=timeout), {}
             body = response["body"]
@@ -1059,9 +1076,7 @@ def run_attempt(client: Any, provider: str, profile: dict, case: dict, assets: d
 
 def make_plan(dataset: dict, assets: dict, cases: list[dict], profile: dict,
               providers: list[str], repeats: int, dataset_dir: Path) -> dict:
-    for provider in providers:
-        if provider not in profile["providers"]:
-            raise BenchmarkError(f"Profile does not define {provider}")
+    providers = select_providers(providers, profile)
     ready, error = None, "Not required when no providers are configured"
     if providers:
         ready, error = True, None
@@ -1097,6 +1112,16 @@ def make_plan(dataset: dict, assets: dict, cases: list[dict], profile: dict,
         "public_image_bytes_verified": False,
         "note": "Offline potential count only; credentials are not inspected. run skips providers without available credentials and computes its actual request count from active providers.",
     }
+
+
+def select_providers(requested: list[str], profile: dict) -> list[str]:
+    supported = profile.get("providers", {})
+    if requested == ["all"]:
+        return [provider for provider in PROVIDERS if provider in supported]
+    missing = [provider for provider in requested if provider not in supported]
+    if missing:
+        raise BenchmarkError(f"Profile does not define {', '.join(missing)}")
+    return requested
 
 
 def summarize(output_dir: Path) -> dict:
@@ -1252,7 +1277,7 @@ def run_benchmark(args: argparse.Namespace, dataset: dict, assets_doc: dict,
     if type(concurrency) is not int or not 1 <= concurrency <= 4:
         raise BenchmarkError("Concurrency must be an integer from 1 to 4")
     supplied_client = client
-    requested_providers = list(providers)
+    requested_providers = select_providers(providers, profile)
     auth, skipped = credentials(requested_providers)
     providers = [provider for provider in requested_providers if provider in auth]
     modes = account_modes(args.account_mode, requested_providers)
@@ -1432,13 +1457,12 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(verify_freeze(args.dataset, dataset, assets), indent=2))
             return 0
         cases = select_cases(dataset["cases"], args.case)
-        selected_providers = args.provider or list(PAIRED_PROVIDERS if "matched_comparisons" in dataset else PROVIDERS)
+        selected_providers = args.provider or list(PAIRED_PROVIDERS if "matched_comparisons" in dataset else DEFAULT_PROVIDERS)
         if len(selected_providers) != len(set(selected_providers)) or ("all" in selected_providers and len(selected_providers) != 1):
             raise BenchmarkError("Select unique providers, or use --provider all by itself")
-        providers = list(PROVIDERS) if selected_providers == ["all"] else selected_providers
         if args.command == "validate":
             if args.require_assets:
-                prepare_assets(args.dataset, assets, cases, need_public_urls="segmind" in providers)
+                prepare_assets(args.dataset, assets, cases, need_public_urls="segmind" in selected_providers or selected_providers == ["all"])
                 verify_freeze(args.dataset, dataset, assets)
             print(json.dumps({"valid": True, "dataset_id": dataset["dataset_id"], "cases": len(cases), "image_edit_cases": sum(c["mode"] == "image_edit" for c in cases), "text_to_image_cases": sum(c["mode"] == "text_to_image" for c in cases), "assets_required": args.require_assets}, indent=2))
             return 0
@@ -1447,6 +1471,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "run" and (not math.isfinite(args.timeout) or args.timeout <= 0 or args.timeout > 3600):
             raise BenchmarkError("--timeout must be greater than zero and at most 3600 seconds")
         profile = load_profile(args.profile)
+        providers = select_providers(selected_providers, profile)
         account_modes(args.account_mode, providers)
         if args.command == "plan":
             plan = make_plan(dataset, assets, cases, profile, providers, args.repeats, args.dataset)

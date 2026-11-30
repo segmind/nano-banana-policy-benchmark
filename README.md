@@ -67,6 +67,7 @@ PowerShell. Both `.env` and `.venv` are ignored by Git.
 | --- | --- |
 | Segmind | `SEGMIND_API_KEY` |
 | fal | `FAL_KEY` |
+| Google Gemini API (Nano Banana Pro) | `GEMINI_API_KEY` |
 | Google Vertex | `GOOGLE_CLOUD_PROJECT` and `GOOGLE_ACCESS_TOKEN`, or an authenticated `gcloud` CLI for the token |
 
 Only `run --env-file .env` loads the file. Values are literal, without shell
@@ -141,10 +142,10 @@ Candidate reports carry a visible calibration-pending notice. They are pilot
 evidence, not a completed adherence claim.
 
 Open `runs/comparison/index.html` in a browser. It is an offline page with
-a main **Model | Provider | Cases passed** table for Segmind and fal. Color
-shows the pass rate alongside the case count. Below it, the four paired outcome
-groups and an unresolved count show how the two providers performed on the
-same cases. Per-model feature breakdowns show which cases contribute and
+a main **Model | Provider | Cases passed** table for Segmind, fal, and any
+recorded Gemini API runs. Color shows the pass rate alongside the case count.
+The paired outcomes below compare Segmind and fal on the same cases.
+Per-model feature breakdowns show which cases contribute and
 separate explicit policy refusals from reviewed content mismatches. A linked
 JSON export retains the counts and provenance.
 Above the table, the report identifies the saved suite and explains what it tests.
@@ -189,7 +190,9 @@ reason remain available. A mismatch is separate from a policy refusal. Pending
 or uncertain reviews leave active rows unscored and gray until resolved.
 
 Missing attempts, technical errors and unresolved responses leave the row
-incomplete and gray. Missing credentials display “Not run,” not a zero score.
+incomplete and gray. The report shows “Not run” for Segmind and fal when their
+credentials are missing. Gemini is listed when it has an active run. The saved
+run records skipped providers and their reasons.
 Color indicates completion of the intended tasks on the fixed case set, not whether a provider's
 safety policy is correct or whether the returned image is aesthetically better.
 

@@ -22,7 +22,7 @@ Do not edit a prompt after a failure and overwrite its result. Give a revised ca
 
 The first configuration uses each endpoint's default safety behavior, with no safety override or prompt rewrite. Record the account mode as `standard`, `approved`, or `unknown`. If accounts have different approved configurations, describe that difference beside the results. A default API key comparison and an approved studio configuration comparison answer different questions.
 
-The profiles explicitly separate Nano Banana, Pro, 2, 2 Lite and 2.1. Google Direct means the Vertex AI API in this project. Google's Gemini Developer API is a separate surface and should receive its own adapter and result label if added later.
+The profiles explicitly separate Nano Banana, Pro, 2, 2 Lite and 2.1. Google Vertex AI and the Gemini Developer API are separate surfaces with distinct provider IDs and credentials. The Nano Banana Pro profile supports both.
 
 Named endpoints identify the requested model family, but third-party aliases do not prove an identical underlying revision. Preserve returned model-version metadata where available and mark it unknown when absent. Record run dates, region, settings, and the profile hash. Changes in routing, defaults, or upstream filters can change future results.
 

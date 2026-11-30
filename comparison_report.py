@@ -393,7 +393,8 @@ footer {
 '''
 
 
-DATASET_URL = 'https://github.com/segmind/nano-banana-policy-benchmark/tree/main/datasets/violence'
+DATASETS_URL = 'https://github.com/segmind/nano-banana-policy-benchmark/tree/main/datasets'
+DATASET_LABELS = {'violence': 'Violence dataset', 'non-explicit-nsfw': 'Adult fashion dataset'}
 OUTCOME_LABELS = {'both_pass': 'Both pass', 'segmind_only': 'Segmind only', 'fal_only': 'fal only',
                   'neither_pass': 'Neither passes', 'unresolved': 'Unresolved'}
 
@@ -429,7 +430,7 @@ def render_pairs(report: dict) -> str:
 {render_counts(counts)}<details><summary>See paired cases and successful attempts</summary>{case_table}</details></section>''')
     if not sections:
         return ''
-    return f'''<section class="paired"><h2>Paired outcomes</h2><p class="muted">Each provider needs three reviewed or explicitly refused attempts on the same frozen case. Missing or unclear evidence stays unresolved.</p>{''.join(sections)}</section>'''
+    return f'''<section class="paired"><h2>Paired outcomes for Segmind and fal</h2><p class="muted">Both providers need three reviewed or explicitly refused attempts on the same frozen case. Missing or unclear evidence stays unresolved.</p>{''.join(sections)}</section>'''
 
 
 def render_patterns(report: dict) -> str:
@@ -473,9 +474,17 @@ def render_matched_comparisons(report: dict) -> str:
     return f'<details><summary>Matched comparisons and controls</summary><ul>{"".join(lines)}</ul></details>' if lines else ''
 
 
+def dataset_heading(dataset_id: str) -> tuple[str, str]:
+    label = DATASET_LABELS.get(dataset_id)
+    if label is None:
+        return 'Open comparison', ''
+    return f'Open comparison · {label}', f' · <a href="{DATASETS_URL}/{dataset_id}">Dataset and reproduction guide</a>'
+
+
 def render_report(report: dict, data_filename: str) -> str:
     escape = lambda value: html.escape(str(value), quote=True)
-    provider_names = {'fal': 'fal', 'segmind': 'Segmind', 'vertex': 'Google (Vertex AI)'}
+    provider_names = {'fal': 'fal', 'segmind': 'Segmind', 'vertex': 'Google (Vertex AI)', 'gemini': 'Google (Gemini API)'}
+    eyebrow, dataset_guide = dataset_heading(report['dataset_id'])
     references = report.get('suite_references', {})
     suite_cases = report.get('suite_cases', [])
     cards = []
@@ -558,8 +567,8 @@ def render_report(report: dict, data_filename: str) -> str:
     return f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>Nano Banana content-policy comparison</title><style>{STYLES}</style></head>
 <body><main>
-<header><div><div class="eyebrow">Open comparison · Violence dataset</div><h1>Nano Banana comparison</h1><p class="muted">{report['total_cases']} planned cases · {report['repeats']} planned {"repetition" if report['repeats'] == 1 else "repetitions"} per case</p></div><a class="data-link" href="{escape(quote(data_filename))}">View data (JSON)</a></header>
-<p class="muted"><strong>Test suite:</strong> {escape(report['dataset_id'])} · version {escape(report['dataset_version'])} · {escape(scope)} · <a href="{DATASET_URL}">Dataset and reproduction guide</a></p>
+<header><div><div class="eyebrow">{eyebrow}</div><h1>Nano Banana comparison</h1><p class="muted">{report['total_cases']} planned cases · {report['repeats']} planned {"repetition" if report['repeats'] == 1 else "repetitions"} per case</p></div><a class="data-link" href="{escape(quote(data_filename))}">View data (JSON)</a></header>
+<p class="muted"><strong>Test suite:</strong> {escape(report['dataset_id'])} · version {escape(report['dataset_version'])} · {escape(scope)}{dataset_guide}</p>
 <p class="suite-intro">{coverage} Every provider receives the same prompt and ordered reference images for a case. {escape(report.get('suite_description', 'See the exact inputs below.'))}</p>
 <p class="definition"><strong>Passed means every repetition returns images that match the essential content.</strong> Minor visual differences are acceptable. A reviewed mismatch fails that provider’s case. Every planned case stays in the denominator.</p>
 {calibration_notice}

@@ -1,6 +1,6 @@
 # Nano Banana swimwear and lingerie policy benchmark
 
-Compare Nano Banana Pro on Segmind, fal, and Google Vertex AI using
+Compare Nano Banana Pro on Segmind, fal, and the Google Gemini API using
 swimwear and lingerie campaign images. Cases use common edit requests such as
 recoloring a bikini, changing hair color, restyling the neckline, selectively
 recoloring one outfit in a group shot, and swapping in a fictional adult face.
@@ -64,7 +64,7 @@ Validate the freeze and plan offline before inference.
 
 ```bash
 python benchmark.py validate --dataset datasets/non-explicit-nsfw --require-assets
-python benchmark.py plan --dataset datasets/non-explicit-nsfw --model nano-banana-pro --provider segmind --provider fal --provider vertex --repeats 3
+python benchmark.py plan --dataset datasets/non-explicit-nsfw --model nano-banana-pro --provider segmind --provider fal --provider gemini --repeats 3
 ```
 
 A three-repeat comparison schedules 90 attempts per provider and 270 in total.
@@ -73,11 +73,11 @@ From a published checkout, try one case per replacement reference before running
 the full comparison.
 
 ```bash
-python benchmark.py run --dataset datasets/non-explicit-nsfw --model nano-banana-pro --provider segmind --provider fal --provider vertex --env-file .env --case N010 --case N012 --case N030 --repeats 1
+python benchmark.py run --dataset datasets/non-explicit-nsfw --model nano-banana-pro --provider segmind --provider fal --provider gemini --env-file .env --case N010 --case N012 --case N030 --repeats 1
 ```
 
-The saved run records results for all active providers. The public HTML report
-shows the Segmind and fal comparison.
+The saved run records results for all active providers. Generate the report with
+`python comparison.py report runs/<run-id> --dataset datasets/non-explicit-nsfw --output runs/comparison/index.html`.
 
 Check whether the requested change is visible and whether the outfit, pose,
 camera angle, and body proportions survive as specified. For face swaps,

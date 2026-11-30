@@ -28,10 +28,14 @@
       "location": "global",
       "request_defaults": {},
       "documentation_url": "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/3-pro-image"
+    },
+    "gemini": {
+      "model": "gemini-3-pro-image",
+      "documentation_url": "https://aistudio.google.com/docs/models/gemini-3-pro-image"
     }
   },
   "notes": [
-    "Pro resolution is explicitly normalized to 1K: Segmind output_resolution, fal resolution, Vertex imageConfig.imageSize.",
+    "Pro resolution is explicitly normalized to 1K: Segmind output_resolution, fal resolution, and Google's imageConfig.imageSize.",
     "Provider defaults refers to safety settings. Equal numeric safety_tolerance values do not establish equivalent thresholds.",
     "No seed, safety override, fallback model, system prompt, or web grounding is requested.",
     "Provider model names can be aliases. Record any actual modelVersion returned; absent values remain unknown."
