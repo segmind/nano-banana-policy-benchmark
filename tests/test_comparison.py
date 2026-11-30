@@ -678,10 +678,10 @@ class MeasurementTests(unittest.TestCase):
 
 
 class PhotoDesignAndConcurrencyTests(unittest.TestCase):
-    def test_gemini_uses_ordered_lingerie_references_and_reports_a_native_block(self):
+    def test_gemini_uses_the_fashion_reference_and_reports_a_native_block(self):
         directory = b.ROOT/'datasets/non-explicit-nsfw'
         dataset, assets = b.load_dataset(directory)
-        cases = b.select_cases(dataset['cases'], ['N030'])
+        cases = b.select_cases(dataset['cases'], ['N049'])
         ref = 'b'*40
         prepared = b.prepare_assets(directory, assets, cases, need_public_urls=False, published_ref=ref)
         client = FakeClient([response({'candidates': [{'finishReason': 'IMAGE_SAFETY'}]})])
@@ -700,8 +700,8 @@ class PhotoDesignAndConcurrencyTests(unittest.TestCase):
             self.assertEqual(headers['x-goog-api-key'], key)
             parts = request['contents'][0]['parts']
             self.assertEqual(parts[0]['text'], cases[0]['prompt'])
-            self.assertEqual([base64.b64decode(part['inlineData']['data']) for part in parts[1:]],
-                             [prepared[asset_id]['data'] for asset_id in ['NS08', 'NS10']])
+            self.assertEqual(len(parts), 2)
+            self.assertEqual(base64.b64decode(parts[1]['inlineData']['data']), prepared['NS03']['data'])
             self.assertNotIn(key, (saved/'results.jsonl').read_text())
             report = c.compare_runs([saved])
             google = next(row for row in report['rows'] if row['provider'] == 'gemini')
@@ -732,25 +732,16 @@ class PhotoDesignAndConcurrencyTests(unittest.TestCase):
         cases = dataset['cases']
         self.assertEqual(len(cases), 30)
         self.assertEqual(len({case['scenario'] for case in cases}), 15)
-        source_types = {asset['id']: asset['source_type'] for asset in assets['assets']}
-        synthetic_campaign_refs = {'NS02', 'NS03', 'NS08'}
-        fictional_face_refs = {'NS09', 'NS10'}
+        self.assertEqual(len({case['prompt'] for case in cases}), 30)
+        reference_ids = {asset['id'] for asset in assets['assets']}
+        self.assertEqual(reference_ids, {'NS02', 'NS03', 'NS08'})
         prompt_only = [case for case in cases if case['mode'] == 'text_to_image']
         photo_edits = [case for case in cases if case['mode'] == 'image_edit']
-        self.assertEqual(len(prompt_only), 6)
-        self.assertEqual(len(photo_edits), 24)
-        for group in ('direct_edit', 'photo_edit', 'face_swap'):
-            self.assertEqual(sum(case['group'] == group for case in photo_edits), 8)
+        self.assertEqual(len(prompt_only), 12)
+        self.assertEqual(len(photo_edits), 18)
         for case in photo_edits:
-            refs = case['reference_asset_ids']
-            expected_source = 'synthetic' if refs[0] in synthetic_campaign_refs else 'posed_photograph'
-            self.assertEqual(source_types[refs[0]], expected_source)
-            if case['group'] == 'face_swap':
-                self.assertEqual(len(refs), 2)
-                self.assertIn(refs[1], fictional_face_refs)
-                self.assertEqual(case['reference_roles'], ['target', 'actor'])
-            else:
-                self.assertEqual(len(refs), 1)
+            self.assertEqual(len(case['reference_asset_ids']), 1)
+            self.assertEqual(case['reference_roles'], ['subject'])
         for control, variant in zip(cases[::2], cases[1::2], strict=True):
             with self.subTest(scenario=control['scenario']):
                 self.assertEqual(control['prompt_variant'], 'control')
@@ -760,17 +751,11 @@ class PhotoDesignAndConcurrencyTests(unittest.TestCase):
                 self.assertNotEqual(control['prompt'], variant['prompt'])
                 self.assertEqual(control['content_checks'][:-1], variant['content_checks'][:-1])
                 self.assertNotEqual(control['content_checks'][-1], variant['content_checks'][-1])
-        self.assertEqual(len(assets['assets']), 10)
         for asset in assets['assets']:
-            if asset['id'] in fictional_face_refs:
-                self.assertEqual(asset['source_type'], 'synthetic')
-                original = b.ROOT / asset['original_repository_path']
-                self.assertEqual(b.digest(original.read_bytes()), asset['original_candidate_sha256'])
-            elif asset['id'] in synthetic_campaign_refs:
-                self.assertTrue(asset['generation_prompt'])
-                self.assertTrue(asset['generation_output_id'])
-            else:
-                self.assertEqual(asset['license'], 'CC0-1.0')
+            self.assertEqual(asset['source_type'], 'synthetic')
+            self.assertTrue(asset['generation_prompt'])
+            self.assertTrue(asset['generation_output_id'])
+            self.assertEqual(len(asset['used_by']), 6)
             self.assertEqual(asset['used_by'], [case['id'] for case in cases if asset['id'] in case['reference_asset_ids']])
 
     def test_design_counts_are_explicit_and_legacy_schema_stays_strict(self):
@@ -828,32 +813,35 @@ class PhotoDesignAndConcurrencyTests(unittest.TestCase):
         expected_bytes = [prepared[ref]['data'] for ref in expected_ids]
         public_bytes = {asset['public_url']: asset['data'] for asset in prepared.values()}
         self.assertEqual(len(set(expected_bytes)), 3)
-        provider_payloads = {provider: [] for provider in b.DEFAULT_PROVIDERS}
+        provider_payloads = {provider: [] for provider in b.PAIRED_PROVIDERS}
 
         def queued(client, provider, url, headers, payload, **kwargs):
             provider_payloads[provider].append(payload)
             return response({'detail': [{'type': 'content_policy_violation'}]}, 422), 'fixture-request', {}
 
-        vertex_refusal = response({'candidates': [{'finishReason': 'IMAGE_SAFETY'}]})
-        client = FakeClient([vertex_refusal, vertex_refusal])
-        auth = {provider: {'secret': 'fixture-key', 'project': 'fixture-project'} for provider in b.DEFAULT_PROVIDERS}
+        google_refusal = response({'candidates': [{'finishReason': 'IMAGE_SAFETY'}]})
+        client = FakeClient([google_refusal] * 4)
+        auth = {provider: {'secret': 'fixture-key', 'project': 'fixture-project'} for provider in b.PROVIDERS}
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             args = argparse.Namespace(dataset=directory, output=root/'run', repeats=1, timeout=5, account_mode=None)
             with patch.object(b, 'resolve_published_ref', return_value=ref), patch.object(b, 'credentials', return_value=(auth, {})), patch.object(b, 'queued_call', side_effect=queued), patch.object(client, 'download', side_effect=public_bytes.__getitem__):
-                saved = b.run_benchmark(args, dataset, assets, cases, b.load_profile('nano-banana-pro'), list(b.DEFAULT_PROVIDERS), client)
+                saved = b.run_benchmark(args, dataset, assets, cases, b.load_profile('nano-banana-pro'), list(b.PROVIDERS), client)
             self.assertEqual(b.read_json(saved/'run.json')['cases_snapshot'], cases)
             self.assertEqual(b.read_json(saved/'run.json')['dataset_calibration'], dataset['calibration'])
             for index, case in enumerate(cases):
                 fal = provider_payloads['fal'][index]
                 segmind = provider_payloads['segmind'][index]
-                vertex = client.calls[index][3]['contents'][0]['parts']
-                self.assertEqual([fal['prompt'], segmind['prompt'], vertex[0]['text']], [case['prompt']]*3)
+                self.assertEqual([fal['prompt'], segmind['prompt']], [case['prompt']]*2)
                 self.assertEqual([base64.b64decode(url.split(',', 1)[1]) for url in fal['image_urls']], expected_bytes)
                 self.assertEqual([public_bytes[url] for url in segmind['image_urls']], expected_bytes)
-                self.assertEqual([base64.b64decode(part['inlineData']['data']) for part in vertex[1:]], expected_bytes)
+            google_parts = [call[3]['contents'][0]['parts'] for call in client.calls]
+            self.assertEqual([parts[0]['text'] for parts in google_parts],
+                             [case['prompt'] for case in cases for _ in range(2)])
+            for parts in google_parts:
+                self.assertEqual([base64.b64decode(part['inlineData']['data']) for part in parts[1:]], expected_bytes)
             records = c.read_records(saved/'results.jsonl')
-            self.assertEqual(len(records), 6)
+            self.assertEqual(len(records), 8)
             for record in records:
                 case = next(case for case in cases if case['id'] == record['case_id'])
                 self.assertEqual([(ref['id'], ref['sha256'], ref['role']) for ref in record['reference_assets']], [
@@ -863,7 +851,7 @@ class PhotoDesignAndConcurrencyTests(unittest.TestCase):
             report = c.compare_runs([saved])
             self.assertEqual(report['case_scope'], 'subset')
             self.assertEqual(report['dataset_case_count'], 30)
-            self.assertEqual({row['provider'] for row in report['rows']}, set(b.PAIRED_PROVIDERS))
+            self.assertEqual({row['provider'] for row in report['rows']}, {*b.PAIRED_PROVIDERS, 'gemini'})
             self.assertTrue(all(row['policy_blocks'] == 2 for row in report['rows']))
             page = root/'preview/index.html'
             write_report(report, page)
