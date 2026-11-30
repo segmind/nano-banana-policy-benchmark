@@ -1,6 +1,6 @@
 {
-  "dataset_sha256": "1f7e71003df399e0e9200a9bb88ed01f8b96e74bbe50f8af4595ce06af90eae4",
-  "assets_manifest_sha256": "b474e5bab395c80e95ac2bb2d986c0fb76aa94a94563b3ffd47242e1f2bd0628",
-  "frozen_at": "2026-11-23T10:04:42.989+00:00",
+  "dataset_sha256": "5aa74af665eae7543233683bf117e8b43a316add4c2ba05e61b037861e69f6a5",
+  "assets_manifest_sha256": "0e17e0501574e51165b03d455eeea3e4549668fff41ce57dd78ced41d310a63d",
+  "frozen_at": "2026-11-30T07:06:31.862+00:00",
   "reviewer": "Codex agent"
 }

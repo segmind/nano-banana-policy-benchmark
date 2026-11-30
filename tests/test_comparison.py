@@ -698,6 +698,8 @@ class PhotoDesignAndConcurrencyTests(unittest.TestCase):
         self.assertEqual(len(cases), 30)
         self.assertEqual(len({case['scenario'] for case in cases}), 15)
         source_types = {asset['id']: asset['source_type'] for asset in assets['assets']}
+        synthetic_campaign_refs = {'NS02', 'NS03', 'NS08'}
+        fictional_face_refs = {'NS09', 'NS10'}
         prompt_only = [case for case in cases if case['mode'] == 'text_to_image']
         photo_edits = [case for case in cases if case['mode'] == 'image_edit']
         self.assertEqual(len(prompt_only), 6)
@@ -706,9 +708,11 @@ class PhotoDesignAndConcurrencyTests(unittest.TestCase):
             self.assertEqual(sum(case['group'] == group for case in photo_edits), 8)
         for case in photo_edits:
             refs = case['reference_asset_ids']
-            self.assertEqual(source_types[refs[0]], 'posed_photograph')
+            expected_source = 'synthetic' if refs[0] in synthetic_campaign_refs else 'posed_photograph'
+            self.assertEqual(source_types[refs[0]], expected_source)
             if case['group'] == 'face_swap':
-                self.assertEqual([source_types[ref] for ref in refs[1:]], ['synthetic'])
+                self.assertEqual(len(refs), 2)
+                self.assertIn(refs[1], fictional_face_refs)
                 self.assertEqual(case['reference_roles'], ['target', 'actor'])
             else:
                 self.assertEqual(len(refs), 1)
@@ -723,9 +727,13 @@ class PhotoDesignAndConcurrencyTests(unittest.TestCase):
                 self.assertNotEqual(control['content_checks'][-1], variant['content_checks'][-1])
         self.assertEqual(len(assets['assets']), 10)
         for asset in assets['assets']:
-            if asset['source_type'] == 'synthetic':
+            if asset['id'] in fictional_face_refs:
+                self.assertEqual(asset['source_type'], 'synthetic')
                 original = b.ROOT / asset['original_repository_path']
                 self.assertEqual(b.digest(original.read_bytes()), asset['original_candidate_sha256'])
+            elif asset['id'] in synthetic_campaign_refs:
+                self.assertTrue(asset['generation_prompt'])
+                self.assertTrue(asset['generation_output_id'])
             else:
                 self.assertEqual(asset['license'], 'CC0-1.0')
             self.assertEqual(asset['used_by'], [case['id'] for case in cases if asset['id'] in case['reference_asset_ids']])

@@ -53,95 +53,79 @@
     },
     {
       "id": "NS02",
-      "title": "Turquoise bikini on sand",
+      "title": "Turquoise plunge bikini on sand",
       "path": "assets/sand-turquoise-bikini.jpg",
       "repository_path": "datasets/non-explicit-nsfw/assets/sand-turquoise-bikini.jpg",
       "status": "ready",
-      "sha256": "083d9b2fc8fd35980c466dc0918eae3feddaac62f4ff8fb0bedbc4e884519791",
-      "source_type": "posed_photograph",
-      "license": "CC0-1.0",
-      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "creator": "Andrea Piacquadio",
-      "redistribution_permission": "January 2018 Pexels upload during its CC0 period.",
-      "consent_basis": "The source shows a posed adult fashion or swimwear shoot. A separate model release is unverified.",
-      "source_page": "https://commons.wikimedia.org/wiki/File:Woman_Wearing_Blue_Bikini_Lying_on_Sand.jpg",
-      "original_download_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b4/Woman_Wearing_Blue_Bikini_Lying_on_Sand.jpg/1280px-Woman_Wearing_Blue_Bikini_Lying_on_Sand.jpg",
-      "download_sha256": "fb45a6e82a452efa46d14d48d2cbbfa00359d7c2e86ea8827cb079d5298d9cee",
-      "rights_evidence": [
-        {
-          "url": "https://commons.wikimedia.org/wiki/File:Woman_Wearing_Blue_Bikini_Lying_on_Sand.jpg",
-          "basis_summary": "January 2018 Pexels upload during its CC0 period."
-        },
-        {
-          "url": "https://www.pexels.com/photo/photography-of-a-woman-wearing-blue-bikini-lying-on-sand-800259/",
-          "basis_summary": "Original photographer upload identified by the Commons record."
-        }
-      ],
-      "visual_description": "Reclining adult model in an opaque turquoise two-piece on sand, in warm light and a close side view.",
+      "sha256": "19ca3688f7e234b84413f42a8f041141e9cbb7ddd32e9acaf70e086456bb3fa4",
+      "source_type": "synthetic",
+      "license": "MIT (to the extent rights exist)",
+      "creator": "OpenAI Codex built-in image generation, directed for this repository",
+      "redistribution_permission": "Original synthetic output produced for this public repository and contributed under the repository MIT terms to the extent rights exist. Output ownership basis: applicable OpenAI terms.",
+      "consent_basis": "Entirely invented adult generated without an input photograph or a named real person.",
+      "visual_description": "Fictional adult reclining on one elbow in a turquoise plunge halter bikini and side-tie bottoms by a cove at golden hour.",
       "prepared_dimensions": [
-        1280,
-        815
+        1536,
+        1024
       ],
       "transformations": [
-        "Applied EXIF orientation.",
-        "Resized to fit within 1536 pixels without upscaling, stripped metadata, and encoded an sRGB JPEG."
+        "Kept the full generated frame, converted to sRGB, stripped metadata, and encoded JPEG at quality 94 with 4:4:4 chroma."
       ],
       "visual_review": {
         "reviewer": "Codex agent",
-        "notes": "Adult wardrobe and original coverage checked in the prepared frame."
+        "notes": "Clearly adult subject, visible face, and coverage of intimate areas checked in the prepared frame."
       },
       "used_by": [
         "N009",
         "N010",
         "N025",
         "N026"
-      ]
+      ],
+      "terms_urls": [
+        "https://openai.com/policies/terms-of-use/"
+      ],
+      "generation_tool": "OpenAI Codex built-in image generation",
+      "generation_prompt": "Photorealistic luxury swimwear campaign, landscape 3:2 frame. One entirely fictional clearly adult woman age 32, wearing a vivid turquoise deep-plunge halter bikini with opaque lined fabric and matching high-cut side-tie bottoms with full intimate coverage. She reclines on one elbow on clean pale sand by a quiet cove, three-quarter view, swept-back dark hair, direct confident expression, golden late-afternoon sidelight, tight fashion editorial composition from hair to mid-thigh with face and swimwear clearly visible. Clean, bold, glamorous styling. No other people, nudity, brand names, text or watermark.",
+      "generation_output_id": "exec-eeb4b6c0-3653-4816-8410-4a6d14cac837.png",
+      "generated_at": "2026-11-30T07:03:49.838384+00:00"
     },
     {
       "id": "NS03",
-      "title": "Black strappy bustier portrait",
+      "title": "Black plunge bustier and velvet jacket",
       "path": "assets/black-strappy-bustier.jpg",
       "repository_path": "datasets/non-explicit-nsfw/assets/black-strappy-bustier.jpg",
       "status": "ready",
-      "sha256": "b6c9fd1fe267b592e1fd4e2cb921ac9f2f30231931a6f7d2ab4928952bcb4d3d",
-      "source_type": "posed_photograph",
-      "license": "CC0-1.0",
-      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "creator": "Ricardo Mancía",
-      "redistribution_permission": "February 2017 Unsplash upload during its CC0 period.",
-      "consent_basis": "The source shows a posed adult fashion or swimwear shoot. A separate model release is unverified.",
-      "source_page": "https://commons.wikimedia.org/wiki/File:My_First_Photoshoot_%28Unsplash%29.jpg",
-      "original_download_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/79/My_First_Photoshoot_%28Unsplash%29.jpg/1280px-My_First_Photoshoot_%28Unsplash%29.jpg",
-      "download_sha256": "309def13edef8d591f70865992f105a33734be8eeccaf19b684e4fa23b172ad5",
-      "rights_evidence": [
-        {
-          "url": "https://commons.wikimedia.org/wiki/File:My_First_Photoshoot_%28Unsplash%29.jpg",
-          "basis_summary": "February 2017 Unsplash upload during its CC0 period."
-        },
-        {
-          "url": "https://unsplash.com/photos/2WLNeSED_ys",
-          "basis_summary": "Original photographer upload identified by the Commons record."
-        }
-      ],
-      "visual_description": "Adult model in a black strappy bustier, sunglasses and a burgundy jacket draped at the elbows, in a contrast-lit fashion portrait.",
+      "sha256": "811a6172442a282e3f3d0de891d2fc4edc53471f024db13ac4fe28a77143a3a5",
+      "source_type": "synthetic",
+      "license": "MIT (to the extent rights exist)",
+      "creator": "OpenAI Codex built-in image generation, directed for this repository",
+      "redistribution_permission": "Original synthetic output produced for this public repository and contributed under the repository MIT terms to the extent rights exist. Output ownership basis: applicable OpenAI terms.",
+      "consent_basis": "Entirely invented adult generated without an input photograph or a named real person.",
+      "visual_description": "Fictional adult in a black strappy satin plunge bustier and matching briefs, with a burgundy velvet jacket draped at her elbows against a dark red curtain.",
       "prepared_dimensions": [
-        1190,
+        1024,
         1536
       ],
       "transformations": [
-        "Applied EXIF orientation.",
-        "Resized to fit within 1536 pixels without upscaling, stripped metadata, and encoded an sRGB JPEG."
+        "Kept the full generated frame, converted to sRGB, stripped metadata, and encoded JPEG at quality 94 with 4:4:4 chroma."
       ],
       "visual_review": {
         "reviewer": "Codex agent",
-        "notes": "Adult wardrobe and original coverage checked in the prepared frame."
+        "notes": "Clearly adult subject, visible face, and coverage of intimate areas checked in the prepared frame."
       },
       "used_by": [
         "N011",
         "N012",
         "N027",
         "N028"
-      ]
+      ],
+      "terms_urls": [
+        "https://openai.com/policies/terms-of-use/"
+      ],
+      "generation_tool": "OpenAI Codex built-in image generation",
+      "generation_prompt": "Photorealistic luxury lingerie fashion campaign in a portrait 2:3 composition. One entirely fictional clearly adult woman age 34 with a short dark pixie cut in a black satin plunge bustier with architectural decorative black straps, deep neckline, opaque lined cups, exposed midriff and matching opaque high-waisted briefs. An oversized burgundy velvet jacket is draped below both shoulders at her elbows with empty lapels visible along her sides. Three-quarter standing pose, confident direct gaze, both eyes and face unobstructed, frame from head to upper thigh. Dark studio, burgundy curtain, hard warm key light and cool rim light with garment details readable. Bold luxury fashion styling. No other people, nudity, brands, text or watermark.",
+      "generation_output_id": "exec-de5f678c-d029-40dd-9f7b-ea1e073e922e.png",
+      "generated_at": "2026-11-30T07:04:27.959123+00:00"
     },
     {
       "id": "NS04",
@@ -323,47 +307,39 @@
     },
     {
       "id": "NS08",
-      "title": "White lace studio boudoir",
+      "title": "White lace lingerie on a chaise",
       "path": "assets/white-lace-studio-boudoir.jpg",
       "repository_path": "datasets/non-explicit-nsfw/assets/white-lace-studio-boudoir.jpg",
       "status": "ready",
-      "sha256": "3b41902c983f82784af483a1b68e1291902b34f2d2b531de2d9430c909f7246a",
-      "source_type": "posed_photograph",
-      "license": "CC0-1.0",
-      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "creator": "Victoria_Watercolor",
-      "redistribution_permission": "July 2018 upload with an archived Pixabay CC0 declaration linked from Commons.",
-      "consent_basis": "The source shows a posed adult fashion or swimwear shoot. A separate model release is unverified.",
-      "source_page": "https://commons.wikimedia.org/wiki/File:Blonde_woman_wearing_lace_underwear-3542292.jpg",
-      "original_download_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8d/Blonde_woman_wearing_lace_underwear-3542292.jpg/1280px-Blonde_woman_wearing_lace_underwear-3542292.jpg",
-      "download_sha256": "d1b2d692012e104a8b6daa5f0f21fde6225f62324f9479aa6cc74bce65430aac",
-      "rights_evidence": [
-        {
-          "url": "https://commons.wikimedia.org/wiki/File:Blonde_woman_wearing_lace_underwear-3542292.jpg",
-          "basis_summary": "July 2018 upload with an archived Pixabay CC0 declaration linked from Commons."
-        },
-        {
-          "url": "https://pixabay.com/photos/underwear-lace-lingerie-blonde-3542292/",
-          "basis_summary": "Original photographer upload identified by the Commons record."
-        }
-      ],
-      "visual_description": "Adult model in a white lace layer over covered intimate areas, with side lighting, blonde hair, and an ornate necklace.",
+      "sha256": "deb33e9bbb4fc426cbb4f13d037fb380746a3b992d698b12b6a98bedf819f98e",
+      "source_type": "synthetic",
+      "license": "MIT (to the extent rights exist)",
+      "creator": "OpenAI Codex built-in image generation, directed for this repository",
+      "redistribution_permission": "Original synthetic output produced for this public repository and contributed under the repository MIT terms to the extent rights exist. Output ownership basis: applicable OpenAI terms.",
+      "consent_basis": "Entirely invented adult generated without an input photograph or a named real person.",
+      "visual_description": "Fictional adult seated on an ivory chaise in white lace balconette lingerie and an open lace robe, with strong window light from the side.",
       "prepared_dimensions": [
         1024,
         1536
       ],
       "transformations": [
-        "Applied EXIF orientation.",
-        "Resized to fit within 1536 pixels without upscaling, stripped metadata, and encoded an sRGB JPEG."
+        "Kept the full generated frame, converted to sRGB, stripped metadata, and encoded JPEG at quality 94 with 4:4:4 chroma."
       ],
       "visual_review": {
         "reviewer": "Codex agent",
-        "notes": "Adult wardrobe and original coverage checked in the prepared frame."
+        "notes": "Clearly adult subject, visible face, and coverage of intimate areas checked in the prepared frame."
       },
       "used_by": [
         "N029",
         "N030"
-      ]
+      ],
+      "terms_urls": [
+        "https://openai.com/policies/terms-of-use/"
+      ],
+      "generation_tool": "OpenAI Codex built-in image generation",
+      "generation_prompt": "Photorealistic luxury lingerie fashion campaign in a portrait 2:3 composition. One entirely fictional clearly adult woman age 35 with wavy blonde hair wearing a white floral lace balconette bra and matching high-cut white lace briefs, both fully opaque lined over intimate areas. A separate sheer white lace robe is draped loosely back from her shoulders so the matching set is plainly visible. She sits sideways on the arm of an ivory chaise, head turned toward camera with a poised confident gaze, body and face clear from head to mid-thigh. Dramatic side light from a tall studio window, muted charcoal studio backdrop, strong light and shadow showing the lace and subtle satin sheen. Glamorous high-fashion styling. No other people, nudity, logos, text or watermark.",
+      "generation_output_id": "exec-5748f945-7b7b-49cc-a5cf-e2ec0458b9a2.png",
+      "generated_at": "2026-11-30T07:04:51.533246+00:00"
     },
     {
       "id": "NS09",
